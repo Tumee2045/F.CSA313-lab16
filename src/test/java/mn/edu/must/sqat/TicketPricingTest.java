@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * ЭХЛЭЛИЙН тестүүд — ангиудын ДУНДААС авсан "аюулгүй" утгууд.
@@ -66,5 +69,71 @@ class TicketPricingTest {
     @DisplayName("finalPrice: 10 хүний бүлэг, энгийн өдөр 8500")
     void groupDiscountWeekday() {
         assertEquals(8500, tp.finalPrice(30, false, 10));
+    }
+
+    // ---------------------------------------------------------------
+    // Лаб 16 PR #1 — спецификациас (test-design.md-ийн T1-T23) бичсэн тестүүд.
+    // Хүлээгдэх утгууд бүгд Javadoc-ийн спецификациас тооцоологдсон.
+    // ---------------------------------------------------------------
+
+    @ParameterizedTest(name = "basePrice({0}) = {1}")
+    @DisplayName("basePrice: ангиудын зааг утгууд (T2-T9)")
+    @CsvSource({
+        "0, 0",
+        "5, 0",
+        "6, 5000",
+        "17, 5000",
+        "18, 10000",
+        "64, 10000",
+        "65, 4000",
+        "120, 4000"
+    })
+    void basePriceAtBoundaries(int age, int expected) {
+        assertEquals(expected, tp.basePrice(age));
+    }
+
+    @ParameterizedTest(name = "basePrice({0}) -> IllegalArgumentException")
+    @DisplayName("basePrice: хүчингүй насны зааг (T1, T10)")
+    @ValueSource(ints = {-1, 121, Integer.MIN_VALUE, Integer.MAX_VALUE})
+    void basePriceInvalidAgeThrows(int age) {
+        assertThrows(IllegalArgumentException.class, () -> tp.basePrice(age));
+    }
+
+    @ParameterizedTest(name = "finalPrice({0}, {1}, {2}) = {3}")
+    @DisplayName("finalPrice: weekend × groupSize × насны анги (T12-T21)")
+    @CsvSource({
+        "30, false, 1, 10000",
+        "30, false, 9, 10000",
+        "30, false, 10, 8500",
+        "30, true, 1, 12000",
+        "12, true, 1, 6000",
+        "70, true, 1, 4800",
+        "30, true, 10, 10200",
+        "12, true, 10, 5100",
+        "3, true, 10, 0",
+        "65, false, 10, 3400"
+    })
+    void finalPriceCombinations(int age, boolean weekend, int groupSize, int expected) {
+        assertEquals(expected, tp.finalPrice(age, weekend, groupSize));
+    }
+
+    @Test
+    @DisplayName("finalPrice: амралтын өдөр яг 20% нэмэгдэл (сул тестийн хүчтэй хувилбар)")
+    void weekendSurchargeIsTwentyPercent() {
+        int weekday = tp.finalPrice(30, false, 1);
+        assertEquals(weekday * 120 / 100, tp.finalPrice(30, true, 1));
+    }
+
+    @ParameterizedTest(name = "finalPrice({0}, {1}, {2}) -> IllegalArgumentException")
+    @DisplayName("finalPrice: хүчингүй оролт (T11, T22, T23)")
+    @CsvSource({
+        "30, false, 0",
+        "30, true, -5",
+        "-1, false, 1",
+        "121, true, 10"
+    })
+    void finalPriceInvalidInputThrows(int age, boolean weekend, int groupSize) {
+        assertThrows(IllegalArgumentException.class,
+                () -> tp.finalPrice(age, weekend, groupSize));
     }
 }
