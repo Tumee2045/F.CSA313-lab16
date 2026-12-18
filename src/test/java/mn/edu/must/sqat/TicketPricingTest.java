@@ -136,4 +136,51 @@ class TicketPricingTest {
         assertThrows(IllegalArgumentException.class,
                 () -> tp.finalPrice(age, weekend, groupSize));
     }
+
+    // ---------------------------------------------------------------
+    // Лаб 16 PR #2 — шинж (property) тестүүд: бүх хүчинтэй нас (0-120) ×
+    // weekend × groupSize (1-12) огторгуйг бүтэн давтаж спецификацийн шинжийг шалгана.
+    // ---------------------------------------------------------------
+
+    @Test
+    @DisplayName("шинж: finalPrice хэзээ ч сөрөг биш, суурь үнийн 120%-иас их биш")
+    void finalPriceStaysWithinBounds() {
+        for (int age = 0; age <= 120; age++) {
+            int base = tp.basePrice(age);
+            for (int group = 1; group <= 12; group++) {
+                for (boolean weekend : new boolean[] {false, true}) {
+                    int price = tp.finalPrice(age, weekend, group);
+                    assertTrue(price >= 0, "сөрөг үнэ: age=" + age);
+                    assertTrue(price <= base * 120 / 100, "хэт өндөр үнэ: age=" + age);
+                }
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("шинж: бүлгийн хөнгөлөлттэй үнэ хөнгөлөлтгүйгээс их биш, яг 85%")
+    void groupDiscountNeverRaisesPrice() {
+        for (int age = 0; age <= 120; age++) {
+            for (boolean weekend : new boolean[] {false, true}) {
+                int single = tp.finalPrice(age, weekend, 1);
+                int group = tp.finalPrice(age, weekend, 10);
+                assertTrue(group <= single, "бүлэг илүү үнэтэй: age=" + age);
+                assertEquals(single * 85 / 100, group, "85% биш: age=" + age);
+                assertEquals(group, tp.finalPrice(age, weekend, 11));
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("шинж: насны анги дотор үнэ тогтмол, зөвхөн заагт өөрчлөгдөнө")
+    void basePriceChangesOnlyAtBoundaries() {
+        int changes = 0;
+        for (int age = 1; age <= 120; age++) {
+            if (tp.basePrice(age) != tp.basePrice(age - 1)) {
+                changes++;
+                assertTrue(age == 6 || age == 18 || age == 65, "гэнэтийн зааг: " + age);
+            }
+        }
+        assertEquals(3, changes);
+    }
 }
